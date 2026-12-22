@@ -5,6 +5,13 @@ import { landscape } from "./landscape.js";
 let game = new Game();
 let timer: number | undefined;
 let waves: Wave[] = [];
+const flashMs = 170;
+const oneCellMs = 185;
+let elapsed = 0;
+let duration = 0;
+let lastFrame = 0;
+let frame = 0;
+let bonusAnimation: Animation | undefined;
 const play = el("play"),
   sound = el("sound"),
   help = el<HTMLDialogElement>("help-dialog");
@@ -77,14 +84,43 @@ function refresh() {
     icon(i, playing ? "pause" : "play");
   }
   preview(game.queue);
-  draw(game, waves[0]);
+  paint();
 }
 function schedule() {
   clearTimeout(timer);
   if (game.phase === "playing" && !waves.length)
     timer = window.setTimeout(() => move("tick"), game.interval);
 }
+function paint() {
+  // All unsupported cells accelerate together. Each stops at its own support.
+  const fall = elapsed < flashMs ? undefined : ((elapsed - flashMs) / oneCellMs) ** 2;
+  draw(game, waves[0], fall);
+}
+function advanceWave(now: number) {
+  elapsed += Math.max(0, now - lastFrame);
+  lastFrame = now;
+  if (elapsed < duration) {
+    paint();
+    frame = requestAnimationFrame(advanceWave);
+    return;
+  }
+  waves.shift();
+  showWave();
+}
+function resumeWave() {
+  lastFrame = performance.now();
+  frame = requestAnimationFrame(advanceWave);
+  bonusAnimation?.play();
+}
+function clearWave() {
+  cancelAnimationFrame(frame);
+  bonusAnimation?.cancel();
+  bonusAnimation = undefined;
+  el("bonus").textContent = "";
+  elapsed = 0;
+}
 function showWave() {
+  clearWave();
   const wave = waves[0];
   if (!wave) {
     refresh();
@@ -93,29 +129,30 @@ function showWave() {
   }
   const bonus = el("bonus");
   bonus.textContent = `+${wave.points}`;
+  const longest = Math.max(0, ...wave.survivors.map((b) => b.distance));
+  duration = motion.matches ? 140 : flashMs + oneCellMs * Math.sqrt(longest) + 60;
   if (!motion.matches)
-    bonus.animate(
+    bonusAnimation = bonus.animate(
       [{ transform: "translateY(0)" }, { transform: "translateY(-1.5em)", opacity: 0 }],
-      { duration: 480 },
+      { duration },
     );
   tone(wave.groups ? 790 : 990, 0.25);
-  draw(game, wave);
-  timer = window.setTimeout(
-    () => {
-      bonus.textContent = "";
-      waves.shift();
-      showWave();
-    },
-    motion.matches ? 140 : 480,
-  );
+  paint();
+  resumeWave();
 }
 function toggle(restart = false) {
-  if (waves.length) {
+  if (restart || game.phase === "over") {
+    clearWave();
     waves = [];
-    el("bonus").textContent = "";
+    game = new Game();
   }
-  if (restart || game.phase === "over") game = new Game();
   game.toggle();
+  if (waves.length) {
+    if (game.phase === "paused") {
+      cancelAnimationFrame(frame);
+      bonusAnimation?.pause();
+    } else resumeWave();
+  }
   tone(game.phase === "playing" ? 520 : 320, 0.15);
   refresh();
   schedule();
@@ -207,7 +244,7 @@ board.onpointerup = (e) => {
 };
 function resize() {
   landscape(el("sky"));
-  draw(game, waves[0]);
+  paint();
 }
 window.addEventListener("resize", resize);
 logo();

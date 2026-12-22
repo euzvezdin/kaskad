@@ -66,3 +66,38 @@ if (!process.env.GAME_URL)
     expect(response.headers()["x-content-type-options"]).toBe("nosniff");
     expect((await request.get("./package.json")).status()).toBe(404);
   });
+
+test.describe("motion", () => {
+  test.use({ reducedMotion: "no-preference" });
+  test("survivors move through intermediate positions and freeze on pause", async ({ page }) => {
+    await page.clock.install({ time: new Date("2026-01-01T10:00:00Z") });
+    await page.clock.pauseAt(new Date("2026-01-01T10:01:00Z"));
+    const pixel = (x, y) =>
+      page.locator("#board").evaluate(
+        (canvas, [cx, cy]) => {
+          const unit = canvas.width / 10;
+          return Array.from(
+            canvas.getContext("2d").getImageData(cx * unit, cy * unit, 1, 1).data,
+          ).slice(0, 3);
+        },
+        [x, y],
+      );
+    const purple = [175, 122, 255],
+      pink = [255, 114, 154];
+    await page.keyboard.press("Space");
+    expect(await pixel(4.5, 13.5)).toEqual(purple);
+    await page.clock.runFor(360);
+    expect(await pixel(4.5, 14.5)).toEqual(purple);
+    await page.keyboard.press("p");
+    await page.clock.runFor(1200);
+    expect(await pixel(4.5, 14.5)).toEqual(purple);
+    await page.keyboard.press("p");
+    await page.clock.runFor(60);
+    expect(await pixel(4.5, 15.2)).toEqual(purple);
+    expect(await pixel(5.5, 15.5)).toEqual(pink);
+    await page.clock.runFor(250);
+    expect(await pixel(4.5, 16.5)).toEqual(purple);
+    expect(await pixel(5.5, 15.5)).toEqual(pink);
+    await expect(page.locator("#bonus")).toBeEmpty();
+  });
+});

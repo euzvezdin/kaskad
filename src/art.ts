@@ -150,7 +150,7 @@ export function preview(queue: Piece[]) {
     for (const b of p) gem(c, b.x, b.y, b.color, 20);
   }
 }
-export function draw(game: Game, wave?: Wave) {
+export function draw(game: Game, wave?: Wave, fall?: number) {
   const c = context(el("board"));
   const step = Math.max(24, Math.round((c.canvas.clientWidth * devicePixelRatio) / WIDTH));
   if (c.canvas.width !== WIDTH * step) {
@@ -159,12 +159,23 @@ export function draw(game: Game, wave?: Wave) {
   }
   c.fillStyle = "#242343";
   c.fillRect(0, 0, WIDTH * step, HEIGHT * step);
-  const grid = wave?.before ?? game.board;
   const gap = Math.max(1, Math.round(devicePixelRatio));
+  c.fillStyle = "#10102b";
+  for (let y = 0; y < HEIGHT; y++) {
+    for (let x = 0; x < WIDTH; x++) {
+      c.fillRect(x * step, y * step, step - gap, step - gap);
+    }
+  }
+  // Draw over the completed grid: a moving cube spans two rows.
+  if (wave && fall !== undefined) {
+    for (const { x, y, color, distance } of wave.survivors) {
+      gem(c, x, y + Math.min(fall, distance), color, step);
+    }
+    return;
+  }
+  const grid = wave?.before ?? game.board;
   grid.forEach((row, y) => {
     row.forEach((color, x) => {
-      c.fillStyle = "#10102b";
-      c.fillRect(x * step, y * step, step - gap, step - gap);
       if (color) gem(c, x, y, color, step);
       if (wave?.removed.includes(y * WIDTH + x)) {
         c.fillStyle = "#fffeeac4";

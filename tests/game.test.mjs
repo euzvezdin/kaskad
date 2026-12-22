@@ -117,3 +117,72 @@ test("seeded games remain stable after every lock and stop on blocked spawn", ()
     assert.equal(g.score, score);
   }
 });
+
+test("a broken piece splits while a neighbouring overhang stays rigid", () => {
+  const g = new Game();
+  g.toggle();
+  for (const action of ["rotate", "rotate", "right", "drop"]) g.act(action);
+  const intact = g.board.map((row) => row.slice(4, 7));
+  for (const action of ["rotate", "rotate", "left", "left", "left", "left"]) g.act(action);
+  const waves = g.act("drop");
+  assert.equal(waves.length, 1);
+  assert.deepEqual(
+    waves[0].survivors.filter((cell) => cell.distance),
+    [
+      { x: 1, y: 13, color: 4, distance: 1 },
+      { x: 2, y: 13, color: 4, distance: 2 },
+    ],
+  );
+  assert.deepEqual(
+    g.board.map((row) => row.slice(4, 7)),
+    intact,
+  );
+  assert.equal(g.lines, 0);
+  assert.equal(g.groups, 1);
+});
+
+test("stacked pieces land on the highest support together, then split only when hit", () => {
+  const b = empty(),
+    ids = empty();
+  b[17][2] = 5;
+  for (let y = 13; y <= 15; y++) b[y][2] = 1;
+  b[16].fill(1, 2, 4);
+  b[12].splice(0, 3, 2, 3, 4);
+  ids[12].fill(7, 0, 3);
+  b[11].splice(0, 3, 4, 5, 2);
+  ids[11].fill(8, 0, 3);
+  const waves = resolve(b, ids);
+  assert.equal(waves.length, 1);
+  assert.deepEqual(
+    waves[0].survivors.filter((cell) => cell.y <= 12).map((cell) => cell.distance),
+    [4, 4, 4, 4, 4, 4],
+  );
+  assert.deepEqual(ids[16].slice(0, 3), [7, 7, 7]);
+  assert.deepEqual(ids[15].slice(0, 3), [8, 8, 8]);
+  assert.equal(b[17][0], 0);
+  b[16].fill(4, 3, 7);
+  const [next] = resolve(b, ids);
+  assert.equal(next.groups, 1);
+  assert.deepEqual(b[17].slice(0, 3), [2, 3, 5]);
+  assert.deepEqual(ids[17].slice(0, 3), [0, 0, 0]);
+  assert.deepEqual(ids[16].slice(0, 3), [8, 8, 8]);
+});
+
+test("a full row breaks a piece but leaves another piece intact", () => {
+  const b = empty(),
+    ids = empty();
+  b[17] = [2, 2, 2, 2, 3, 4, 5, 1, 3, 4];
+  b[16][4] = 2;
+  b[16][5] = 2;
+  ids[16][4] = ids[17][4] = ids[17][5] = 1;
+  ids[16][5] = ids[16][6] = ids[16][7] = 2;
+  b[16][6] = 3;
+  b[16][7] = 4;
+  b[15].splice(5, 3, 5, 1, 2);
+  ids[15].fill(3, 5, 8);
+  const [wave] = resolve(b, ids);
+  assert.equal(wave.rows, 1);
+  assert.equal(ids[17][4], 0);
+  assert.deepEqual(ids[17].slice(5, 8), [2, 2, 2]);
+  assert.deepEqual(ids[16].slice(5, 8), [3, 3, 3]);
+});
