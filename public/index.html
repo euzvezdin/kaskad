@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="theme-color" content="#131237">
+  <meta name="description" content="Каскад — головоломка с цветными фигурами. Собирайте полные линии и соединяйте от пяти клеток одного цвета.">
+  <title>Каскад — цветная головоломка</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="main.js"></script>
+</head>
+<body>
+  <canvas id="sky" aria-hidden="true"></canvas>
+  <main>
+    <header>
+      <h1 aria-label="Каскад"><canvas id="logo" width="129" height="17" aria-hidden="true"></canvas></h1>
+      <div class="tools">
+        <button id="sound" type="button" aria-label="Звук" aria-pressed="true" title="Звук"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="on" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path class="off" d="m16 9 6 6m0-6-6 6"/></svg></button>
+        <button type="button" id="help" aria-label="Как играть" title="Как играть">?</button>
+      </div>
+    </header>
+    <div class="layout">
+      <aside class="left">
+        <section class="panel stats">
+          <h2>Счёт</h2>
+          <strong id="score">000000</strong>
+          <div class="stat record"><i data-icon="cup"></i>Рекорд<b id="best">0</b></div>
+          <hr>
+          <div class="stat"><i data-icon="level"></i>Уровень<b id="level">1</b></div>
+          <div class="stat"><i data-icon="lines"></i>Линии<b id="lines">0</b></div>
+          <div class="stat"><i data-icon="match"></i>Группы<b id="groups">0</b></div>
+        </section>
+        <button id="play" type="button"><i data-icon="play"></i><span>Играть</span></button>
+        <section class="panel goals">
+          <h2>Как играть</h2>
+          <div class="sample" id="row-demo"></div>
+          <p>Заполняйте целые линии</p>
+          <div class="sample" id="color-demo"></div>
+          <p>Соединяйте 5+ блоков одного цвета</p>
+        </section>
+      </aside>
+      <section id="frame" aria-label="Игровое поле">
+        <canvas id="board" width="500" height="900" aria-label="Игровая сетка 10 на 18"></canvas>
+        <div id="overlay" hidden>
+          <strong id="status"></strong>
+          <span id="result"></span>
+          <button type="button" id="resume"></button>
+          <button type="button" id="restart">Начать заново</button>
+        </div>
+        <div id="bonus" role="status"></div>
+      </section>
+      <aside class="right">
+        <section class="panel queue">
+          <h2>Дальше</h2>
+          <div id="next"></div>
+        </section>
+        <section class="panel keys">
+          <h2>Управление</h2>
+          <div><kbd>←</kbd><kbd>→</kbd><span>Движение</span></div>
+          <div><kbd>↑</kbd><span>Поворот</span></div>
+          <div><kbd>↓</kbd><span>Ускорить</span></div>
+          <div><kbd class="space">Пробел</kbd><span>Сброс</span></div>
+          <div><kbd>P</kbd><span>Пауза</span></div>
+        </section>
+      </aside>
+    </div>
+    <nav aria-label="Игровые кнопки">
+      <button type="button" data-action="left" aria-label="Влево">←</button>
+      <button type="button" data-action="right" aria-label="Вправо">→</button>
+      <button type="button" data-action="rotate" aria-label="Повернуть">↻</button>
+      <button type="button" data-action="down" aria-label="Ускорить">↓</button>
+      <button type="button" data-action="drop" aria-label="Сбросить">⤓</button>
+    </nav>
+  </main>
+  <dialog id="help-dialog" aria-labelledby="help-title">
+    <form method="dialog">
+      <h2 id="help-title">Как играть</h2>
+      <p>Двигайте и поворачивайте фигуры. Контур внизу показывает, куда упадут блоки. Сброс сразу ставит фигуру на это место.</p>
+      <p>Убирайте полные горизонтальные линии и группы из <b>5 или более блоков одного цвета</b>. Блоки должны касаться сторонами. Диагонали не считаются.</p>
+      <p>После очистки блоки падают вниз. За каждую следующую волну очки умножаются на 2, 3 и дальше. Каждые 12 фигур скорость растёт.</p>
+      <p>Игра заканчивается, когда для новой фигуры не хватает места.</p>
+      <label><input id="symbols" type="checkbox"> Различать цвета по значкам</label>
+      <button type="submit">Понятно</button>
+    </form>
+  </dialog>
+</body>
+</html>
